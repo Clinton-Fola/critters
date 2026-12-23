@@ -1,7 +1,8 @@
 /* The site shell, shared by every animal page (studies/site/page.html): the
    picture with the owner's border first, then the animal's name and a row of
-   round badges, one per animal (the approved site board, direction B). The
-   page is the frogs' paper with a faint grain. General Sans is self-hosted
+   round badges, one per animal (the approved site board, direction B; on one row
+   since 2026-12-23, so the picture can be as big as the window lets it). The
+   page is plain paper with a little of the scene's ground in it. General Sans is self-hosted
    (fonts/, ITF Free Font License), so the pages work offline. */
 @font-face {
   font-family: 'General Sans';
@@ -26,12 +27,11 @@
 }
 :root {
   color-scheme: light;
-  --page: #f1efe6;
-  --page-deep: #e7e6da;
-  --glow: rgba(255, 244, 205, 0.7);
+  /* The paper; each animal's page sets its own (build.mjs, paperOf). */
+  --page: rgb(238, 236, 226);
+  --card: #fffdf7;
   --ink: #1f2a1e;
   --muted: #56644f;
-  --line: rgba(31, 42, 30, 0.75);
   --halo: rgba(250, 247, 238, 0.85);
   --sans: 'General Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -43,14 +43,13 @@ body {
   background: var(--page);
 }
 body {
-  margin: 0;
+  display: grid;
+  align-content: center;
   min-height: 100vh;
-  padding-inline: 16px;
+  min-height: 100svh;
+  margin: 0;
   color: var(--ink);
   font: 15px/1.55 var(--sans);
-  background:
-    radial-gradient(120% 70% at 85% -10%, var(--glow), transparent 60%),
-    linear-gradient(180deg, var(--page) 0%, var(--page-deep) 100%);
 }
 /* The paper's grain, under everything on the page. */
 body::before {
@@ -63,23 +62,20 @@ body::before {
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
 }
-/* The picture is as wide as the page, so the page narrows in a short window
-   until the name and the badges fit under the picture without scrolling
-   (230 px: the space above the picture, the name and one row of badges). */
+/* The picture is as big as the window allows with the name and the animals
+   under it (--below: everything that isn't picture). Its border fades out
+   --edge inside its box, so the text lines up with the edge you see. */
 .page {
-  max-width: min(900px, (100vh - 230px) * 1.48);
-  margin: 0 auto;
-  padding-block: clamp(20px, 5vh, 56px) 40px;
-}
-/* Too short for all three (a phone on its side): the picture alone fits. */
-@media (max-height: 520px) {
-  .page {
-    max-width: calc((100vh - 32px) * 1.48);
-    padding-block-start: 16px;
-  }
+  --below: 226px;
+  --dot: 60px;
+  --pic: min((100vh - var(--below)) * 1.48, (100vw - 48px) / 0.944, 1560px);
+  width: calc(var(--pic) * 0.944);
+  margin-inline: auto;
+  padding-block-end: 12px;
 }
 .stage {
   position: relative;
+  margin-inline: calc(var(--pic) * -0.028);
 }
 /* The picture: the owner's border is its mask, drawn at build time for each
    shape (border.ts → masks/*.png), so it's there from the first paint; until
@@ -101,8 +97,8 @@ body::before {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: rgb(238, 236, 226);
-  transition: opacity 0.3s ease-out;
+  background: var(--page);
+  transition: opacity 0.2s ease-out;
 }
 .sketch.gone {
   opacity: 0;
@@ -178,68 +174,78 @@ html[data-still] .sketch {
   }
 }
 .caption {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 14px;
-  margin-top: 18px;
+  gap: 18px 24px;
+  align-items: center;
+  margin-top: 4px;
 }
-.caption nav,
-.panel {
+.caption nav {
   grid-column: 1 / -1;
 }
 h1 {
   margin: 0;
-  font: 600 clamp(32px, 4.6vw, 48px) / 1 var(--sans);
-  letter-spacing: -0.02em;
+  font: 600 44px / 48px var(--sans);
+  letter-spacing: -0.025em;
+  white-space: nowrap;
 }
 .badges {
   display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin: 0;
+  margin: 0 -11px;
   padding: 0;
   list-style: none;
 }
+.badges li {
+  flex: 0 1 82px;
+  min-width: 0;
+}
 .badge {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 9px;
   color: var(--muted);
-  font: 500 12px/1.5 var(--sans);
+  font: 500 13px/16px var(--sans);
   text-decoration: none;
-  border-radius: 8px;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .badge:hover,
 .badge[aria-current='page'] {
   color: var(--ink);
 }
-.badge:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
-}
 .dot {
   position: relative;
-  width: 54px;
-  height: 54px;
+  width: var(--dot);
+  height: var(--dot);
   border-radius: 50%;
   background-size: cover;
   background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(31, 42, 30, 0.1);
+  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-/* The hand-drawn ring round the current animal (the board's wobble): a
-   pencil circle that draws itself on as the page arrives. */
+.badge:focus-visible .dot {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.badge[aria-current='page']:focus-visible .dot {
+  outline-offset: 8px;
+}
+/* The hand-drawn ring round the current animal: a pencil circle that draws
+   itself on as the page arrives. */
 .dot svg {
   position: absolute;
-  inset: -6px;
-  width: calc(100% + 12px);
-  height: calc(100% + 12px);
+  inset: -12%;
+  width: 124%;
+  height: 124%;
   overflow: visible;
   pointer-events: none;
-  filter: url(#wobble);
 }
 .dot path {
   fill: none;
-  stroke: var(--line);
-  stroke-width: 2;
+  stroke: var(--ink);
+  stroke-width: 2.3;
   stroke-linecap: round;
   stroke-dasharray: 1 1;
   opacity: 0;
@@ -248,39 +254,18 @@ h1 {
   opacity: 1;
   animation: ring-on 0.46s 0.25s cubic-bezier(0.45, 0.05, 0.3, 1) backwards;
 }
-.badge:not([aria-current]):hover .dot path {
-  opacity: 0.3;
-}
 @keyframes ring-on {
   from {
     stroke-dashoffset: 1;
   }
 }
-/* Badges tilt and wobble on hover, and squish when pressed. */
+/* Badges lift and tilt on hover, and give when pressed. */
 .badge:not([aria-current]):hover .dot {
-  transform: translateY(-1px);
-  animation: tilt 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
+  transform: scale(1.07) rotate(-3deg);
 }
-@keyframes tilt {
-  0% {
-    transform: none;
-  }
-  30% {
-    transform: rotate(-5deg) translateY(-2px);
-  }
-  60% {
-    transform: rotate(3deg) translateY(-2px);
-  }
-  100% {
-    transform: translateY(-1px);
-  }
-}
-.dot {
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.badge:active .dot {
-  transform: scale(0.9, 0.86);
-  transition-duration: 0.06s;
+.badge:not([aria-current]):active .dot {
+  transform: scale(0.94);
+  transition-duration: 0.08s;
 }
 /* The name's letters drop softly into place. */
 h1 .letters span {
@@ -322,25 +307,29 @@ h1 .letters span {
   .dot path,
   .dot,
   h1 .letters span,
-  .badge .dot,
+  .label,
+  .tools button,
   .panel,
   .sketch {
     animation: none !important;
     transition: none !important;
   }
 }
-/* Two quiet buttons on the name's row, each opening a panel under the badges
-   (shell.ts; one open at a time). About: what this is, whose, and where the
-   code, the kit and the footage credits are. Embed: the line that puts this
-   animal on another page; 'Square' shows the picture without its border
-   while it's chosen, as that embed will be. */
+/* Two quiet buttons on the name's row, each opening a card over the picture's
+   corner, so the page never moves (shell.ts; one open at a time). About: what
+   this is, whose, and where the code, the kit and the footage credits are.
+   Embed: the line that puts this animal on another page; 'Square' shows the
+   picture without its border while it's chosen, as that embed will be. */
 .caption button {
-  padding: 0;
   color: inherit;
-  font: inherit;
+  font: 500 14px/20px var(--sans);
   background: none;
   border: 0;
+  border-radius: 999px;
   cursor: pointer;
+}
+.caption button:active {
+  transform: scale(0.96);
 }
 .caption button:focus-visible {
   outline: 2px solid var(--ink);
@@ -349,108 +338,195 @@ h1 .letters span {
 .tools {
   display: flex;
   grid-area: 1 / 2;
-  gap: 6px;
-  align-self: center;
-}
-.tools button,
-.edges button {
-  padding: 6px 12px;
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 13px;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
+  gap: 8px;
 }
 .tools button {
-  border-color: rgba(31, 42, 30, 0.22);
+  height: 36px;
+  padding: 0 14px;
+  background: rgba(31, 42, 30, 0.07);
+  transition:
+    background 0.15s,
+    transform 0.15s;
 }
 .tools button[hidden] {
   display: none;
 }
-.tools button:hover,
-.tools button[aria-expanded='true'],
-.edges button:hover,
-.edges button[aria-pressed='true'] {
-  color: var(--ink);
+.tools button:hover {
+  background: rgba(31, 42, 30, 0.12);
 }
-.tools button[aria-expanded='true'],
-.edges button[aria-pressed='true'] {
-  border-color: var(--line);
+.tools button[aria-expanded='true'] {
+  color: var(--page);
+  background: var(--ink);
 }
 .panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 5;
   display: grid;
-  gap: 10px;
-  animation: panel-in 0.28s cubic-bezier(0.25, 0.8, 0.3, 1);
+  gap: 14px;
+  width: min(480px, 100%);
+  padding: 20px;
+  background: var(--card);
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 1px rgba(31, 42, 30, 0.07),
+    0 2px 4px rgba(31, 42, 30, 0.06),
+    0 18px 40px -8px rgba(31, 42, 30, 0.28);
+  transform-origin: calc(100% - 60px) 100%;
+  animation: panel-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 .panel[hidden] {
   display: none;
 }
 @keyframes panel-in {
   from {
-    transform: translateY(-6px);
+    transform: translateY(6px) scale(0.96);
     opacity: 0;
   }
 }
+.about {
+  width: min(340px, 100%);
+}
 .about p {
   margin: 0;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .about .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 4px 16px;
   color: var(--muted);
   font-weight: 500;
-  font-size: 13px;
+  font-size: 14px;
 }
 .about a {
   color: var(--ink);
+  text-decoration-color: rgba(31, 42, 30, 0.3);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+.about a:hover {
+  text-decoration-color: currentColor;
 }
 .about a:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
   border-radius: 3px;
 }
-.edges {
-  display: flex;
-  gap: 6px;
-}
-.line {
-  display: grid;
+.embed {
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 12px;
-  padding: 10px 10px 10px 16px;
-  background: rgba(255, 255, 255, 0.5);
-  border: 1.5px solid rgba(31, 42, 30, 0.16);
-  border-radius: 14px;
+}
+.line {
+  display: contents;
 }
 .line code {
-  overflow-x: auto;
-  white-space: nowrap;
+  grid-area: 1 / 1 / 2 / 3;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
   font:
-    13px/1.6 ui-monospace,
+    12.5px/20px ui-monospace,
     'SF Mono',
     Menlo,
     Consolas,
     monospace;
-  scrollbar-width: thin;
+  background: rgba(31, 42, 30, 0.05);
+  border-radius: 12px;
 }
-.line .copy {
-  padding: 8px 16px;
-  color: var(--page);
-  font-weight: 600;
-  font-size: 13px;
-  background: var(--ink);
+.line code span {
+  display: inline-block;
+  max-width: 100%;
+}
+.edges {
+  display: flex;
+  grid-area: 2 / 1;
+  justify-self: start;
+  padding: 3px;
+  background: rgba(31, 42, 30, 0.07);
   border-radius: 999px;
 }
-.line .copy:active {
-  transform: scale(0.96);
+.edges button {
+  height: 32px;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.edges button:hover,
+.edges button[aria-pressed='true'] {
+  color: var(--ink);
+}
+.edges button[aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(31, 42, 30, 0.2);
+}
+.line .copy {
+  grid-area: 2 / 2;
+  min-width: 84px;
+  height: 38px;
+  padding: 0 18px;
+  color: var(--card);
+  font-weight: 600;
+  background: var(--ink);
+}
+/* Wide enough: the name, the animals and the buttons on one row. An animal's
+   name shows under its badge on hover and focus. */
+@media (min-width: 1000px) and (min-height: 521px) {
+  .page {
+    --below: 136px;
+    --dot: 54px;
+    padding-block-end: 22px;
+  }
+  .caption {
+    grid-template-columns: 1fr auto 1fr;
+    margin-top: 10px;
+  }
+  .caption nav {
+    grid-area: 1 / 2;
+  }
+  .tools {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+  h1 {
+    font-size: 40px;
+  }
+  .badges {
+    margin: 0;
+  }
+  .badges li {
+    flex: none;
+    width: 68px;
+  }
+  .label {
+    position: absolute;
+    top: calc(100% + 7px);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(-3px);
+    transition:
+      opacity 0.15s,
+      transform 0.15s;
+  }
+  .badge:not([aria-current]):hover .label,
+  .badge:not([aria-current]):focus-visible .label {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Too short for the picture and the row (a phone on its side): the picture alone fits. */
+@media (max-height: 520px) {
+  .page {
+    --below: 32px;
+    padding-block: 16px 24px;
+  }
 }
 .picture.plain {
   -webkit-mask: none;
   mask: none;
+}
+/* On the page, trimmed to where the soft edge was, so it still lines up with the text. */
+html:not([data-embed]) .picture.plain {
+  clip-path: inset(2.8%);
 }
 /* Embedded in another page (embed.js, or an iframe to ?embed; page.html sets
    data-embed): the picture alone on a clear page, so the border fades into
@@ -464,8 +540,8 @@ html[data-embed] body {
   background: transparent;
 }
 html[data-embed] body {
+  display: block;
   min-height: 0;
-  padding: 0;
   overflow: hidden;
 }
 html[data-embed] body::before,
@@ -475,7 +551,7 @@ html[data-embed] .caption {
 html[data-embed] .page {
   display: grid;
   place-items: center;
-  max-width: none;
+  width: auto;
   height: 100vh;
   padding: 0;
 }
@@ -559,11 +635,12 @@ html[data-credit='off'] .credit {
   border: 0;
 }
 @media (max-width: 640px) {
-  .page {
-    max-width: 900px;
+  html:not([data-embed]) .page {
+    width: 100vw;
+    padding: 0 20px 28px;
   }
-  .stage {
-    margin-inline: -16px;
+  html:not([data-embed]) .stage {
+    margin-inline: -20px;
   }
   html[data-embed='soft'] .stage {
     width: min(100vw, 91vh);
@@ -574,23 +651,23 @@ html[data-credit='off'] .credit {
     mask-image: url('masks/narrow.png');
   }
   .caption {
-    padding-inline: 0;
+    gap: 20px 12px;
+    margin-top: 0;
   }
   h1 {
-    font-size: 30px;
+    font-size: clamp(28px, 8vw, 32px);
+    line-height: 40px;
   }
-  .line {
-    grid-template-columns: 1fr;
-    padding: 12px;
+  .tools {
+    gap: 6px;
   }
-  .line .copy {
-    justify-self: start;
+  .tools button {
+    padding: 0 12px;
   }
   .badges {
-    gap: 10px;
-  }
-  .dot {
-    width: 44px;
-    height: 44px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px 0;
+    margin-inline: -8px;
   }
 }

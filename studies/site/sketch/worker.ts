@@ -17,6 +17,7 @@ interface Start {
   still: string;
   tip: boolean;
   seed: number;
+  paper?: number[];
 }
 type Message = Start | { type: 'ready' };
 
@@ -49,7 +50,7 @@ function frame(now: number) {
 async function start(m: Start) {
   tip = m.tip;
   const file = (await (await fetch(m.strokes)).json()) as SketchFile;
-  sketch = new Sketch(m.canvas, m.w, m.h, m.dpr, strokesFor(file, m.w, m.h, m.seed), m.seed);
+  sketch = new Sketch(m.canvas, m.w, m.h, m.dpr, strokesFor(file, m.w, m.h, m.seed), m.seed, m.paper);
   // The still comes in its own time; the wash waits for it.
   void fetch(m.still)
     .then((response) => response.blob())

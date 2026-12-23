@@ -14,7 +14,7 @@
 //   once this page's scene is in and the browser is idle, the one after.
 // - Badge to frame: where cross-page view transitions are supported
 //   (site.css), the clicked badge's picture grows into the next page's frame.
-// - About and Embed, on the name's row, each open a panel under the badges.
+// - About and Embed, on the name's row, each open a card over the picture.
 // - Embedded in another page (embed.ts, ?embed): the picture alone, with a
 //   small credit; nothing is fetched ahead.
 import { SETTINGS, TOOL } from './border';
@@ -54,6 +54,12 @@ function whenSceneReady(scene: HTMLElement, ready: () => void) {
     ready();
   });
   observer.observe(scene, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+}
+
+/** The page's paper (--page, set by the page as rgb), for the sketch to draw on. */
+function paperColour() {
+  const rgb = getComputedStyle(html).getPropertyValue('--page').match(/\d+/g)?.map(Number);
+  return rgb?.length === 3 ? rgb : undefined;
 }
 
 /** The picture's two shapes (site.css), which the sketches are traced for. */
@@ -104,6 +110,7 @@ function startSketch(picture: HTMLElement, host: HTMLElement, scene: HTMLElement
         still: new URL(still, location.href).href,
         tip: true,
         seed: Number(picture.dataset.seed ?? 3),
+        paper: paperColour(),
       },
       [offscreen],
     );
@@ -204,7 +211,15 @@ function startPanels(picture: HTMLElement) {
   const show = () => {
     if (!embed || !line) return;
     const plain = edge === 'none';
-    line.textContent = `<script async src="${embed.dataset.src}" data-animal="${embed.dataset.animal}"${plain ? ' data-edge="none"' : ''}></script>`;
+    const tag = `<script async src="${embed.dataset.src}" data-animal="${embed.dataset.animal}"${plain ? ' data-edge="none"' : ''}></script>`;
+    // Each attribute in its own box, so the line breaks between them, never inside one.
+    line.replaceChildren(
+      ...tag.split(/ (?=\S)/).flatMap((part, i) => {
+        const span = document.createElement('span');
+        span.textContent = part;
+        return i ? [' ', span] : [span];
+      }),
+    );
     for (const button of edges) button.setAttribute('aria-pressed', String(button.dataset.edge === edge));
     picture.classList.toggle('plain', plain && !embed.hidden);
   };
@@ -222,9 +237,18 @@ function startPanels(picture: HTMLElement) {
       panel.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
       show();
-      if (open) panel.scrollIntoView({ block: 'nearest' });
     });
   }
+  // The cards float over the picture: a press anywhere else, or Escape, closes them.
+  const openToggle = () => toggles.find((toggle) => toggle.getAttribute('aria-expanded') === 'true');
+  document.addEventListener('pointerdown', (event) => {
+    if (!(event.target as Element).closest('.panel, .tools')) openToggle()?.click();
+  });
+  document.addEventListener('keydown', (event) => {
+    const toggle = event.key === 'Escape' ? openToggle() : undefined;
+    toggle?.click();
+    toggle?.focus();
+  });
   for (const button of edges)
     button.addEventListener('click', () => {
       edge = button.dataset.edge ?? 'soft';

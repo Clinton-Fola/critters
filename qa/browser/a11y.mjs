@@ -33,7 +33,7 @@ export default async ({ page, site, report }) => {
       const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
       const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
       const root = getComputedStyle(document.documentElement);
-      const pages = ['--page', '--page-deep'].map((v) => { const d = document.createElement('div'); d.style.color = root.getPropertyValue(v); document.body.append(d); const c = parse(getComputedStyle(d).color); d.remove(); return c; });
+      const pages = ['--page'].map((v) => { const d = document.createElement('div'); d.style.color = root.getPropertyValue(v); document.body.append(d); const c = parse(getComputedStyle(d).color); d.remove(); return c; });
       const bgOf = (e) => { while (e && e !== document.body) { const v = parse(getComputedStyle(e).backgroundColor); if (v.length === 3 || v[3] > 0) return [v.slice(0, 3)]; e = e.parentElement; } return pages; };
       const items = { title: 'h1', 'badge label': '.badge:not([aria-current])', 'current badge label': '.badge[aria-current]' };
       const out = {};

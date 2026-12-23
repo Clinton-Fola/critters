@@ -70,18 +70,36 @@ const escape = (text) =>
 /** The picture's shapes (site.css aspect-ratio): the border mask is drawn for each with a short side of 512. */
 const SHAPES = { wide: 1.48, narrow: 0.91 };
 
-/** A hand-drawn circle for a badge's ring (66 × 66 box): goes round once and a bit, drifting outward. */
+/**
+ * A hand-drawn circle for a badge's ring (100 × 100 box): once round and a bit, slightly out of
+ * round, starting outside where it ends, as one smooth curve.
+ */
 function ringPath(seed) {
-  const pts = [];
-  const a0 = -2.1 + seed * 0.9;
-  const sweep = Math.PI * 2 + 0.42;
-  for (let i = 0; i <= 64; i++) {
-    const t = i / 64;
-    const a = a0 + sweep * t;
-    const r = 29.2 + 0.7 * Math.sin(2 * a + seed) + 1.6 * t;
-    pts.push(`${(33 + Math.cos(a) * r * 1.01).toFixed(1)} ${(33 + Math.sin(a) * r).toFixed(1)}`);
+  const N = 22;
+  const start = -2.4 + 0.35 * Math.sin(seed * 5);
+  const pts = Array.from({ length: N + 1 }, (_, i) => {
+    const a = start + (i / N) * (Math.PI * 2 + 0.42);
+    const r = 46.6 + Math.sin(2 * a + seed) + 0.55 * Math.sin(3 * a + seed * 2.3) + 1.7 * (0.5 - i / N);
+    return [50 + r * Math.cos(a), 50 + r * Math.sin(a)];
+  });
+  const at = (i) => pts[Math.max(0, Math.min(N, i))];
+  const f = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  let d = `M${f(...pts[0])}`;
+  for (let i = 0; i < N; i++) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    const c1 = f(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6);
+    const c2 = f(p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6);
+    d += `C${c1} ${c2} ${f(...p2)}`;
   }
-  return `M${pts.join('L')}`;
+  return d;
+}
+
+/** The page's paper: plain, with a little of the scene's ground in it. */
+function paperOf(ground) {
+  const mix = [245, 242, 233].map((c, i) =>
+    Math.round(c * 0.92 + parseInt(ground.slice(1 + i * 2, 3 + i * 2), 16) * 0.08),
+  );
+  return `rgb(${mix.join(', ')})`;
 }
 
 /** Every file under `dir` (recursively) whose name passes `keep`, as paths relative to `dir`. */
@@ -114,13 +132,13 @@ function animalPage(template, animal, outdir) {
     return (
       `<li><a class="badge" href="../${other.slug}/"${current ? ' aria-current="page"' : ''}${preload}>` +
       `<span class="dot" style="background-image: url('../assets/badges/${other.slug}.jpg')">` +
-      `<svg viewBox="0 0 66 66" aria-hidden="true"><path pathLength="1" d="${ringPath(i * 1.7 + 0.4)}" /></svg></span>` +
-      `${escape(other.name)}</a></li>`
+      `<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="${ringPath(i * 1.7 + 0.4)}" /></svg></span>` +
+      `<span class="label">${escape(other.name)}</span></a></li>`
     );
   }).join('\n            ');
   const { still } = animal;
   const stills =
-    `.scene { background-color: ${animal.ground}; background-image: url('${still.wide}'); background-size: ${still.size}; }` +
+    `:root { --page: ${paperOf(animal.ground)}; }\n      .scene { background-color: ${animal.ground}; background-image: url('${still.wide}'); background-size: ${still.size}; }` +
     (still.narrow ? `\n      @media (max-width: 640px) { .scene { background-image: url('${still.narrow}'); } }` : '');
   // The loading sketch (shell.ts): the traced strokes and the still, for each shape.
   const sketch =
@@ -144,7 +162,7 @@ function animalPage(template, animal, outdir) {
     code_url: SITE.codeUrl,
     kit_url: SITE.kitUrl,
     credits_url: SITE.creditsUrl,
-    ground: animal.ground,
+    paper: paperOf(animal.ground),
     url: `${SITE_URL}/${animal.slug}/`,
     share: `${SITE_URL}/assets/share/${animal.slug}.jpg`,
     still: stills,
@@ -312,6 +330,7 @@ export async function buildSite({ dev = false, quiet = false } = {}) {
   // The pages last: each lists what the others need, to fetch ahead.
   for (const animal of ANIMALS)
     await writeFile(`${outdir}/${animal.slug}/index.html`, animalPage(template, animal, outdir));
+  await writeFile(`${outdir}/favicon.ico`, readFileSync('studies/site/icons/favicon.ico'));
   await writeFile(`${outdir}/404.html`, readFileSync('studies/site/404.html', 'utf8'));
   await writeFile(`${outdir}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
   const urls = ANIMALS.map((animal) => `  <url><loc>${SITE_URL}/${animal.slug}/</loc></url>`).join('\n');

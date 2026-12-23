@@ -59,7 +59,7 @@ const canvas2d = (w: number, h: number) => {
   return { c, g: c.getContext('2d') as Ctx };
 };
 
-/** The paper's colour under the sketch: the page's, part-way down its gradient (site.css). */
+/** The paper's colour under the sketch, unless the page sends its own (--page, site.css). */
 export const PAPER = [238, 236, 226];
 const GRAPHITE = [54, 56, 52];
 
@@ -279,6 +279,7 @@ export class Sketch {
     readonly dpr: number,
     private strokes: Stroke[],
     private seed: number,
+    private paperColour: number[] = PAPER,
   ) {
     this.W = Math.round(w * dpr);
     this.H = Math.round(h * dpr);
@@ -302,7 +303,7 @@ export class Sketch {
 
   /** The paper: a 192 px tile of the page's colour with grain (hash noise tiles cleanly), filled over the canvas. */
   private makePaper() {
-    const { W, H } = this;
+    const { W, H, paperColour: rgb } = this;
     const T = 192;
     const tile = canvas2d(T, T);
     const img = tile.g.createImageData(T, T);
@@ -310,14 +311,14 @@ export class Sketch {
       for (let x = 0; x < T; x++) {
         const i = (y * T + x) * 4;
         const v = (hash(x, y + 7) - 0.5) * 5 + (hash(x >> 1, (y >> 1) + 91) - 0.5) * 4;
-        img.data[i] = PAPER[0] + v;
-        img.data[i + 1] = PAPER[1] + v;
-        img.data[i + 2] = PAPER[2] + v * 0.9;
+        img.data[i] = rgb[0] + v;
+        img.data[i + 1] = rgb[1] + v;
+        img.data[i + 2] = rgb[2] + v * 0.9;
         img.data[i + 3] = 255;
       }
     tile.g.putImageData(img, 0, 0);
     const { c, g } = canvas2d(W, H);
-    g.fillStyle = g.createPattern(tile.c, 'repeat') ?? `rgb(${PAPER.join(',')})`;
+    g.fillStyle = g.createPattern(tile.c, 'repeat') ?? `rgb(${rgb.join(',')})`;
     g.fillRect(0, 0, W, H);
     return c;
   }

@@ -72,7 +72,7 @@ packages"). Their pages and boards were removed on 2026-11-14.
   one line (README, "Embedding"). Each animal's page shows the picture alone
   with `?embed`.
 - **About and Embed (2026-11-16):** two quiet buttons on the name's row open
-  a panel under the badges, one at a time (the owner: no separate pages, no
+  a card over the picture's corner, one at a time (the owner: no separate pages, no
   extra copy). About's words and links are `SITE` in
   `studies/site/animals.mjs`; the footage credits are `docs/CREDITS.md`.
 - **Stills:** every animal has a wide still and a phone-shaped one (0.91),
@@ -80,8 +80,15 @@ packages"). Their pages and boards were removed on 2026-11-14.
   the same picture on a phone. The seven vendored animals' narrow stills are
   WebP captures of `/<animal>/?embed&edge=none` under reduced motion at
   455 × 500, 2×.
-- **Short windows:** the page narrows until the name and badges fit under
-  the picture (`.page` in `site.css`).
+- **Layout (2026-12-23, the owner's pick of three):** from 1000 px wide the
+  name, the badges and the buttons share one row, so the picture is as big as
+  the window allows (up to 1560 px); an animal's name shows on hover. Narrower
+  windows put the badges on their own row, phones in two rows of four. The
+  sizes are `.page` in `site.css` (`--below` is the room kept for the row).
+- **Paper:** each page's colour has a little of its scene's ground in it
+  (`paperOf` in `scripts/build.mjs`); the loading sketch draws on the same colour.
+- **Badges:** close-up portraits cut from the scenes (`studies/site/badges/`);
+  `node scripts/share-images.mjs` makes the icons and share images again.
 - **Updating an animal:** change it in its own project, then
   `node scripts/sync-studies.mjs <animal>`, replace its stills (wide and
   narrow) if the first frame changed (`studies/site/stills/`, then

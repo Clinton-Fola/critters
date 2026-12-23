@@ -7,7 +7,7 @@
     <meta name="description" content="{{description}}" />
     <link rel="canonical" href="{{url}}" />
     <link rel="icon" href="../assets/icons/{{slug}}.png" type="image/png" />
-    <meta name="theme-color" content="{{ground}}" />
+    <meta name="theme-color" content="{{paper}}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Critters" />
     <meta property="og:title" content="{{name}}" />
@@ -51,12 +51,6 @@
     </style>
   </head>
   <body>
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <filter id="wobble">
-        <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="8" />
-        <feDisplacementMap in="SourceGraphic" scale="4.5" />
-      </filter>
-    </svg>
     <main class="page">
       <div class="stage">
         <div class="picture" {{sketch}}>
